@@ -1,0 +1,60 @@
+[project]
+name = "locos"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "asyncpg>=0.31.0",
+    "fastapi>=0.128.2",
+    "pydantic-settings>=2.12.0",
+    "uvicorn>=0.40.0",
+]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.15.0",
+    "ty>=0.0.15",
+]
+
+[tool.ruff]
+line-length = 79
+indent-width = 4
+
+[tool.ruff.lint]
+select = [ 
+    # Code quality & bug detection
+    "B",     # Bug-prone code patterns
+    "F",     # Pyflakes - undefined names, unused imports
+    "BLE",   # Blind except statements (overly broad exceptions)
+    
+    # Style & formatting (PEP 8)
+    "E",     # Pycodestyle errors
+    "W",     # Pycodestyle warnings
+    "C4",    # Flake8-comprehensions - better comprehension usage
+
+    # Modern Python & maintenance
+    "UP",    # Pyupgrade - suggests modern Python syntax
+    "SIM",   # Code simplifications - suggests cleaner patterns
+    
+    # Type safety & documentation
+    "ANN",
+    "ARG",   # Unused function arguments
+    
+    #Security
+    "S",     # Flake8-bandit - security issues
+
+    # --- Refactoring ---
+    "RUF",    # ruff-specific rules
+    
+    # Import organization
+    "I",     # Isort - consistent import sorting
+    
+    # Naming conventions
+    "N",     # PEP 8 naming conventions (camelCase, snake_case, etc.)
+]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.ty.environment]
+root = ["./"]
