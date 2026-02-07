@@ -1,7 +1,7 @@
 from sqlalchemy import ARRAY, CheckConstraint, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column
 
-from ...constant.enum import LocoEnum
+from ...constant.enum import LocoTypeEnum
 from .base import Base
 
 
@@ -27,9 +27,9 @@ class Locomotive(Base):
         String(50),
         CheckConstraint("nickname is NULL OR nickname ~ '^[А-ЯЁ][а-яё]+$'"),  # noqa: RUF001
     )
-    type: Mapped[LocoEnum]
+    type: Mapped[LocoTypeEnum]
     axle: Mapped[str] = mapped_column(
-        String(10), CheckConstraint("axle ~ '^[0-9]-[0-9]-[0-9]$'"), index=True
+        String(5), CheckConstraint("axle ~ '^[0-9]-[0-9]-[0-9]$'"), index=True
     )
     speed: Mapped[int] = mapped_column(
         Integer, CheckConstraint("speed > 0 AND speed < 200"), index=True
