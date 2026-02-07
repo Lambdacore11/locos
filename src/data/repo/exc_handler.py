@@ -11,7 +11,7 @@ logger = logging.getLogger(__name__)
 
 def db_error_handler(func: Callable) -> Callable:
     @wraps(func)
-    async def wrapper(*args: Any, **kwargs: Any) -> Any:  # noqa: ANN401
+    async def wrapper(*args: Any, **kwargs: Any) -> Any:
         try:
             return await func(*args, **kwargs)
         except SQLAlchemyError as e:

@@ -12,6 +12,8 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "httpx>=0.28.1",
+    "pytest-asyncio>=1.3.0",
     "ruff>=0.15.0",
     "ty>=0.0.15",
 ]
@@ -37,7 +39,7 @@ select = [
     "SIM",   # Code simplifications - suggests cleaner patterns
     
     # Type safety & documentation
-    "ANN",
+    "ANN",   # Annotations
     "ARG",   # Unused function arguments
     
     #Security
@@ -52,6 +54,12 @@ select = [
     # Naming conventions
     "N",     # PEP 8 naming conventions (camelCase, snake_case, etc.)
 ]
+ignore = [
+    "ANN401"
+]
+
+[tool.ruff.lint.per-file-ignores]
+"src/tests/*" = ["S101"]
 
 [tool.ruff.format]
 quote-style = "double"
@@ -59,3 +67,8 @@ indent-style = "space"
 
 [tool.ty.environment]
 root = ["./"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+addopts = ["-vv", "-s"]
+testpaths = ["src/tests"]
