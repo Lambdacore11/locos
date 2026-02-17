@@ -97,9 +97,9 @@ class LocoRepo:
             stmt = stmt.order_by(Locomotive.series)
 
         if limit:
-            stmt.limit(limit)
+            stmt = stmt.limit(limit)
         if offset:
-            stmt.offset(offset)
+            stmt = stmt.offset(offset)
 
         result = await self.session.execute(stmt)
         return list(result.scalars())

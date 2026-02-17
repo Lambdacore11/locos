@@ -2,3 +2,4 @@
 __pycache__/
 locos.csv
 .env
+.tenv

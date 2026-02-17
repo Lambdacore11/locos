@@ -12,17 +12,14 @@ from sqlalchemy.pool import StaticPool
 
 from ..constant.enum import LocoTypeEnum
 from ..data.model.base import Base
-
-TEST_DATABASE_URL = "sqlite+aiosqlite:///:memory:"
+from .db_test_settings import test_db
 
 
 @pytest.fixture
-async def test_engine() -> AsyncGenerator[AsyncEngine, None]:
+async def test_engine() -> AsyncGenerator[AsyncEngine]:
     engine = create_async_engine(
-        TEST_DATABASE_URL,
+        url=test_db.url,
         echo=False,
-        future=True,
-        connect_args={"check_same_thread": False},
         poolclass=StaticPool,
     )
 
@@ -40,7 +37,7 @@ async def test_engine() -> AsyncGenerator[AsyncEngine, None]:
 @pytest.fixture
 async def test_session(
     test_engine: AsyncEngine,
-) -> AsyncGenerator[AsyncSession, None]:
+) -> AsyncGenerator[AsyncSession]:
     async_session = async_sessionmaker(
         test_engine,
         class_=AsyncSession,
@@ -58,10 +55,9 @@ def mock_session() -> MagicMock:
     session.execute = AsyncMock()
     session.commit = AsyncMock()
     mock_result = MagicMock()
-    mock_scalars = MagicMock()
     mock_result.scalar_one = MagicMock()
     mock_result.scalar_one_or_none = MagicMock()
-    mock_result.scalars = MagicMock(return_value=mock_scalars)
+    mock_result.scalars = MagicMock()
     session.execute.return_value = mock_result
     return session
 
@@ -70,8 +66,8 @@ def mock_session() -> MagicMock:
 async def sample_loco_a() -> dict:
     return {
         "series": "А",  # noqa: RUF001
-        "introduced": 1832,
-        "retired": 1930,
+        "introduced_year": 1892,
+        "retired_year": 1930,
         "nickname": None,
         "type": LocoTypeEnum.P,
         "axle": "2-3-0",
@@ -88,8 +84,8 @@ async def sample_loco_a() -> dict:
 async def sample_loco_b() -> dict:
     return {
         "series": "Д",
-        "introduced": 1864,
-        "retired": 1920,
+        "introduced_year": 1864,
+        "retired_year": 1920,
         "nickname": "Двухпарка",
         "type": LocoTypeEnum.P,
         "axle": "2-2-0",
@@ -103,12 +99,12 @@ async def sample_loco_b() -> dict:
     }
 
 
-@pytest.fixture(scope="function")
+@pytest.fixture
 async def sample_loco_c() -> dict:
     return {
         "series": "Ч",
-        "introduced": 1881,
-        "retired": 1930,
+        "introduced_year": 1881,
+        "retired_year": 1930,
         "nickname": "Чекуша",
         "type": LocoTypeEnum.F,
         "axle": "0-4-0",

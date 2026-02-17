@@ -1,4 +1,5 @@
-from sqlalchemy import ARRAY, CheckConstraint, Integer, String
+from sqlalchemy import CheckConstraint, Integer, String
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column
 
 from ...constant.enum import LocoTypeEnum
@@ -71,7 +72,7 @@ class Locomotive(Base):
     factories: Mapped[list[str]] = mapped_column(
         ARRAY(String(100)), index=True
     )
-    images_url: Mapped[list[str]] = mapped_column(
+    images_url: Mapped[list[str] | None] = mapped_column(
         ARRAY(String(500)), index=True
     )
 

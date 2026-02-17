@@ -70,5 +70,5 @@ root = ["./"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
-addopts = ["-vv", "-s"]
+addopts = ["-v", "-s"]
 testpaths = ["src/tests"]
