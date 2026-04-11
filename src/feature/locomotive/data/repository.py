@@ -1,15 +1,12 @@
-from typing import Annotated
+from collections.abc import Sequence
 
-from fastapi import Depends
 from sqlalchemy import delete, insert, select, update
 
-from ...constant.enum import LocoOrderEnum, LocoTypeEnum
-from ...infra.database import SessionDep
-from ..model.locomotive import Locomotive
-from .exc_handler import repo_error_handler
+from src.feature.locomotive.data.model import Locomotive
+from src.feature.locomotive.domain.enum import LocoOrderEnum, LocoTypeEnum
+from src.infrastructure.database.dependency import SessionDep
 
 
-@repo_error_handler
 class LocoRepo:
     def __init__(self, session: SessionDep) -> None:
         self.session = session
@@ -21,14 +18,17 @@ class LocoRepo:
         await self.session.commit()
         return result.scalar_one()
 
-    async def create_many(self, locos_data: list[dict]) -> list[Locomotive]:
+    async def create_many(
+        self,
+        locos_data: list[dict],
+    ) -> Sequence[Locomotive]:
         result = await self.session.execute(
             insert(Locomotive).values(locos_data).returning(Locomotive)
         )
         await self.session.commit()
-        return list(result.scalars())
+        return result.scalars().all()
 
-    async def get_one_by_series(
+    async def read_one_by_series(
         self,
         loco_series: str,
     ) -> Locomotive | None:
@@ -37,7 +37,7 @@ class LocoRepo:
         )
         return result.scalar_one_or_none()
 
-    async def get_many_by_filter(
+    async def read_many_by_filter(
         self,
         limit: int | None = None,
         offset: int | None = None,
@@ -51,7 +51,7 @@ class LocoRepo:
         loco_power: int | None = None,
         loco_weight: int | None = None,
         loco_factory: str | None = None,
-    ) -> list[Locomotive]:
+    ) -> Sequence[Locomotive]:
         stmt = select(Locomotive)
 
         if loco_introduced_year:
@@ -102,7 +102,7 @@ class LocoRepo:
             stmt = stmt.offset(offset)
 
         result = await self.session.execute(stmt)
-        return list(result.scalars())
+        return result.scalars().all()
 
     async def update_by_series(
         self,
@@ -136,6 +136,3 @@ class LocoRepo:
 
 async def get_loco_repo(session: SessionDep) -> LocoRepo:
     return LocoRepo(session)
-
-
-LocoRepoDep = Annotated[LocoRepo, Depends(get_loco_repo)]

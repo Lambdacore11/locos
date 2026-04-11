@@ -1,12 +1,12 @@
 import aiocsv
 import aiofiles
 
-from src.data.model.locomotive import Locomotive
-from src.infra.database import async_session
+from src.feature.locomotive.data.model import Locomotive
+from src.infrastructure.database.core import async_session_factory
 
 
 async def insert_data() -> None:
-    async with async_session() as session:
+    async with async_session_factory() as session:
         try:
             async with aiofiles.open("locos.csv", encoding="utf-8") as f:
                 reader = aiocsv.AsyncDictReader(f, delimiter=";")

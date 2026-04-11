@@ -3,9 +3,9 @@ from sqlalchemy import insert, select
 from sqlalchemy.exc import NoResultFound
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ....constant.enum import LocoOrderEnum, LocoTypeEnum
-from ....data.model.locomotive import Locomotive
-from ....data.repo.locomotive import LocoRepo
+from src.feature.locomotive.data.model import Locomotive
+from src.feature.locomotive.data.repository import LocoRepo
+from src.feature.locomotive.domain.enum import LocoOrderEnum, LocoTypeEnum
 
 
 class TestInegrationLocoRepo:
@@ -69,10 +69,10 @@ class TestInegrationLocoRepo:
         assert saved
         assert len(self.locos) == len(created) == len(saved)
 
-    async def test_get_one_by_series(self) -> None:
+    async def test_read_one_by_series(self) -> None:
         await self._create_data()
-        found = await self.repo.get_one_by_series(self.loco_a["series"])
-        not_found = await self.repo.get_one_by_series("NONEXISTENT")
+        found = await self.repo.read_one_by_series(self.loco_a["series"])
+        not_found = await self.repo.read_one_by_series("NONEXISTENT")
 
         assert found
         assert found.series == self.loco_a["series"]
@@ -90,7 +90,7 @@ class TestInegrationLocoRepo:
 
     async def test_get_many_by_filter(self) -> None:
         await self._create_data()
-        result = await self.repo.get_many_by_filter()
+        result = await self.repo.read_many_by_filter()
 
         assert result
         assert len(result) == len(self.locos)
@@ -165,7 +165,7 @@ class TestInegrationLocoRepo:
     async def test_filter_by_introduced_year(self) -> None:
         await self._create_data()
 
-        results = await self.repo.get_many_by_filter(
+        results = await self.repo.read_many_by_filter(
             loco_introduced_year=self.loco_a["introduced_year"]
         )
 
@@ -173,13 +173,15 @@ class TestInegrationLocoRepo:
         assert results[0].series == self.loco_a["series"]
         assert results[0].introduced_year == self.loco_a["introduced_year"]
 
-        results = await self.repo.get_many_by_filter(loco_introduced_year=9999)
+        results = await self.repo.read_many_by_filter(
+            loco_introduced_year=9999
+        )
         assert len(results) == 0
 
     async def test_filter_by_retired_year(self) -> None:
         await self._create_data()
 
-        results = await self.repo.get_many_by_filter(
+        results = await self.repo.read_many_by_filter(
             loco_retired_year=self.loco_b["retired_year"]
         )
 
@@ -193,7 +195,7 @@ class TestInegrationLocoRepo:
         await self._create_data()
 
         if self.loco_a["nickname"]:
-            results = await self.repo.get_many_by_filter(
+            results = await self.repo.read_many_by_filter(
                 loco_nickname=self.loco_a["nickname"]
             )
 
@@ -202,7 +204,7 @@ class TestInegrationLocoRepo:
                 loco.nickname == self.loco_a["nickname"] for loco in results
             )
 
-        results = await self.repo.get_many_by_filter(
+        results = await self.repo.read_many_by_filter(
             loco_nickname="GhostTrain"
         )
         assert len(results) == 0
@@ -210,7 +212,7 @@ class TestInegrationLocoRepo:
     async def test_filter_by_type(self) -> None:
         await self._create_data()
 
-        passenger_results = await self.repo.get_many_by_filter(
+        passenger_results = await self.repo.read_many_by_filter(
             loco_type=LocoTypeEnum.P
         )
 
@@ -219,7 +221,7 @@ class TestInegrationLocoRepo:
                 loco.type == LocoTypeEnum.P for loco in passenger_results
             )
 
-        freight_results = await self.repo.get_many_by_filter(
+        freight_results = await self.repo.read_many_by_filter(
             loco_type=LocoTypeEnum.F
         )
 
@@ -229,7 +231,7 @@ class TestInegrationLocoRepo:
     async def test_filter_by_axle(self) -> None:
         await self._create_data()
 
-        results = await self.repo.get_many_by_filter(
+        results = await self.repo.read_many_by_filter(
             loco_axle=self.loco_a["axle"]
         )
 
@@ -239,7 +241,7 @@ class TestInegrationLocoRepo:
     async def test_filter_by_speed(self) -> None:
         await self._create_data()
 
-        results = await self.repo.get_many_by_filter(
+        results = await self.repo.read_many_by_filter(
             loco_speed=self.loco_a["speed"]
         )
 
@@ -249,7 +251,7 @@ class TestInegrationLocoRepo:
     async def test_filter_by_power(self) -> None:
         await self._create_data()
 
-        results = await self.repo.get_many_by_filter(
+        results = await self.repo.read_many_by_filter(
             loco_power=self.loco_a["power"]
         )
 
@@ -259,7 +261,7 @@ class TestInegrationLocoRepo:
     async def test_filter_by_weight(self) -> None:
         await self._create_data()
 
-        results = await self.repo.get_many_by_filter(
+        results = await self.repo.read_many_by_filter(
             loco_weight=self.loco_a["weight"]
         )
 
@@ -271,14 +273,14 @@ class TestInegrationLocoRepo:
 
         if self.loco_a["factories"]:
             factory_to_find = self.loco_a["factories"][0]
-            results = await self.repo.get_many_by_filter(
+            results = await self.repo.read_many_by_filter(
                 loco_factory=factory_to_find
             )
 
             assert len(results) >= 1
             assert all(factory_to_find in loco.factories for loco in results)
 
-        results = await self.repo.get_many_by_filter(
+        results = await self.repo.read_many_by_filter(
             loco_factory="NonExistentFactory"
         )
         assert len(results) == 0
@@ -286,7 +288,7 @@ class TestInegrationLocoRepo:
     async def test_filter_combinations(self) -> None:
         await self._create_data()
 
-        results = await self.repo.get_many_by_filter(
+        results = await self.repo.read_many_by_filter(
             loco_type=self.loco_a["type"], loco_speed=self.loco_a["speed"]
         )
 
@@ -297,7 +299,7 @@ class TestInegrationLocoRepo:
     async def test_order_by_series_default(self) -> None:
         await self._create_data()
 
-        results = await self.repo.get_many_by_filter()
+        results = await self.repo.read_many_by_filter()
 
         series_list = [loco.series for loco in results]
         assert series_list == sorted(series_list)
@@ -305,7 +307,9 @@ class TestInegrationLocoRepo:
     async def test_order_by_introduced_year(self) -> None:
         await self._create_data()
 
-        results = await self.repo.get_many_by_filter(order_by=LocoOrderEnum.IY)
+        results = await self.repo.read_many_by_filter(
+            order_by=LocoOrderEnum.IY
+        )
 
         years = [loco.introduced_year for loco in results]
         assert years == sorted(years)
@@ -313,7 +317,9 @@ class TestInegrationLocoRepo:
     async def test_order_by_retired_year(self) -> None:
         await self._create_data()
 
-        results = await self.repo.get_many_by_filter(order_by=LocoOrderEnum.RY)
+        results = await self.repo.read_many_by_filter(
+            order_by=LocoOrderEnum.RY
+        )
 
         years = [loco.retired_year for loco in results]
         assert years == sorted(years)
@@ -321,7 +327,9 @@ class TestInegrationLocoRepo:
     async def test_order_by_nickname(self) -> None:
         await self._create_data()
 
-        results = await self.repo.get_many_by_filter(order_by=LocoOrderEnum.NN)
+        results = await self.repo.read_many_by_filter(
+            order_by=LocoOrderEnum.NN
+        )
 
         nicknames = [loco.nickname for loco in results if loco.nickname]
         assert nicknames == sorted(nicknames)
@@ -329,7 +337,9 @@ class TestInegrationLocoRepo:
     async def test_order_by_type(self) -> None:
         await self._create_data()
 
-        results = await self.repo.get_many_by_filter(order_by=LocoOrderEnum.TY)
+        results = await self.repo.read_many_by_filter(
+            order_by=LocoOrderEnum.TY
+        )
 
         types = [loco.type.value for loco in results]
         assert types == sorted(types)
@@ -337,7 +347,9 @@ class TestInegrationLocoRepo:
     async def test_order_by_axle(self) -> None:
         await self._create_data()
 
-        results = await self.repo.get_many_by_filter(order_by=LocoOrderEnum.AX)
+        results = await self.repo.read_many_by_filter(
+            order_by=LocoOrderEnum.AX
+        )
 
         axles = [loco.axle for loco in results]
         assert axles == sorted(axles)
@@ -345,7 +357,9 @@ class TestInegrationLocoRepo:
     async def test_order_by_speed(self) -> None:
         await self._create_data()
 
-        results = await self.repo.get_many_by_filter(order_by=LocoOrderEnum.SP)
+        results = await self.repo.read_many_by_filter(
+            order_by=LocoOrderEnum.SP
+        )
 
         speeds = [loco.speed for loco in results]
         assert speeds == sorted(speeds)
@@ -353,7 +367,9 @@ class TestInegrationLocoRepo:
     async def test_order_by_power(self) -> None:
         await self._create_data()
 
-        results = await self.repo.get_many_by_filter(order_by=LocoOrderEnum.PO)
+        results = await self.repo.read_many_by_filter(
+            order_by=LocoOrderEnum.PO
+        )
 
         powers = [loco.power for loco in results]
         assert powers == sorted(powers)
@@ -361,7 +377,9 @@ class TestInegrationLocoRepo:
     async def test_order_by_weight(self) -> None:
         await self._create_data()
 
-        results = await self.repo.get_many_by_filter(order_by=LocoOrderEnum.WE)
+        results = await self.repo.read_many_by_filter(
+            order_by=LocoOrderEnum.WE
+        )
 
         weights = [loco.weight for loco in results]
         assert weights == sorted(weights)
@@ -369,7 +387,9 @@ class TestInegrationLocoRepo:
     async def test_order_by_factories(self) -> None:
         await self._create_data()
 
-        results = await self.repo.get_many_by_filter(order_by=LocoOrderEnum.FA)
+        results = await self.repo.read_many_by_filter(
+            order_by=LocoOrderEnum.FA
+        )
 
         factories = []
         for loco in results:
@@ -383,19 +403,19 @@ class TestInegrationLocoRepo:
     async def test_limit(self) -> None:
         await self._create_data()
 
-        all_results = await self.repo.get_many_by_filter()
+        all_results = await self.repo.read_many_by_filter()
 
         limit = 2
-        limited_results = await self.repo.get_many_by_filter(limit=limit)
+        limited_results = await self.repo.read_many_by_filter(limit=limit)
 
         assert len(limited_results) == min(limit, len(all_results))
 
     async def test_offset(self) -> None:
         await self._create_data()
 
-        all_results = await self.repo.get_many_by_filter()
+        all_results = await self.repo.read_many_by_filter()
 
-        offset_results = await self.repo.get_many_by_filter(offset=1)
+        offset_results = await self.repo.read_many_by_filter(offset=1)
 
         if len(all_results) > 1:
             assert len(offset_results) == len(all_results) - 1
@@ -404,17 +424,17 @@ class TestInegrationLocoRepo:
     async def test_limit_and_offset(self) -> None:
         await self._create_data()
 
-        all_results = await self.repo.get_many_by_filter()
+        all_results = await self.repo.read_many_by_filter()
 
         if len(all_results) >= 3:
-            results = await self.repo.get_many_by_filter(limit=1, offset=1)
+            results = await self.repo.read_many_by_filter(limit=1, offset=1)
             assert len(results) == 1
             assert results[0].series == all_results[1].series
 
     async def test_empty_result_filters(self) -> None:
         await self._create_data()
 
-        results = await self.repo.get_many_by_filter(
+        results = await self.repo.read_many_by_filter(
             loco_type=LocoTypeEnum.P,
             loco_speed=999,
             loco_factory="NonExistent",
@@ -444,14 +464,14 @@ class TestInegrationLocoRepo:
     ) -> None:
         await self._create_data()
 
-        results = await self.repo.get_many_by_filter(order_by=order_enum)
+        results = await self.repo.read_many_by_filter(order_by=order_enum)
 
         assert len(results) == len(self.locos)
 
     async def test_filter_with_ordering(self) -> None:
         await self._create_data()
 
-        results = await self.repo.get_many_by_filter(
+        results = await self.repo.read_many_by_filter(
             loco_type=LocoTypeEnum.P, order_by=LocoOrderEnum.SP
         )
 

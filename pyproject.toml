@@ -7,6 +7,7 @@ dependencies = [
     "fastapi>=0.128.2",
     "pydantic-settings>=2.12.0",
     "sqlalchemy>=2.0.46",
+    "strawberry-graphql>=0.312.0",
     "uvicorn>=0.40.0",
 ]
 
@@ -62,7 +63,7 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"src/tests/*" = ["S101"]
+"test/*" = ["S101"]
 
 [tool.ruff.format]
 quote-style = "double"
@@ -74,4 +75,4 @@ root = ["./"]
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 addopts = ["-v", "-s"]
-testpaths = ["src/tests"]
+testpaths = ["test"]

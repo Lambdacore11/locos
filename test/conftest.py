@@ -10,9 +10,9 @@ from sqlalchemy.ext.asyncio import (
 )
 from sqlalchemy.pool import StaticPool
 
-from ..constant.enum import LocoTypeEnum
-from ..data.model.base import Base
-from .db_test_settings import test_db
+from src.feature.common.data.model.base import Base
+from src.feature.locomotive.domain.enum import LocoTypeEnum
+from test.db_test_settings import test_db
 
 
 @pytest.fixture

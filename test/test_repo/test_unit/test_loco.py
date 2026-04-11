@@ -3,7 +3,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from ....data.repo.locomotive import LocoRepo
+from src.feature.locomotive.data.repository import LocoRepo
 
 
 class TestUnitLocoRepo:
@@ -27,7 +27,22 @@ class TestUnitLocoRepo:
         method_name: str,
     ) -> MagicMock:
         mock_result = MagicMock()
-        getattr(mock_result, method_name).return_value = return_value
+        if "." in method_name:
+            methods = method_name.split(".")
+            current = mock_result
+
+            for method in methods[:-1]:
+                current = getattr(current, method).return_value
+
+                if current is None:
+                    current = MagicMock()
+                    getattr(current, method).return_value = current
+
+            getattr(current, methods[-1]).return_value = return_value
+
+        else:
+            getattr(mock_result, method_name).return_value = return_value
+
         return mock_result
 
     def _setup_mock_execute(
@@ -48,23 +63,23 @@ class TestUnitLocoRepo:
 
     async def test_create_many(self) -> None:
         expected = [self.loco_a, self.loco_b, self.loco_c]
-        self._setup_mock_execute(expected, "scalars")
+        self._setup_mock_execute(expected, "scalars.all")
         result = await self.repo.create_many(expected)
         self.session.execute.assert_called_once()
         self.session.commit.assert_called_once()
         assert result == expected
 
-    async def test_get_one_by_series(self) -> None:
+    async def test_read_one_by_series(self) -> None:
         expected = self.loco_a
         self._setup_mock_execute(expected, "scalar_one_or_none")
-        result = await self.repo.get_one_by_series(expected["series"])
+        result = await self.repo.read_one_by_series(expected["series"])
         self.session.execute.assert_called_once()
         assert result == expected
 
-    async def test_get_many_by_filter(self) -> None:
+    async def test_read_many_by_filter(self) -> None:
         expected = [self.loco_a, self.loco_b, self.loco_c]
-        self._setup_mock_execute(expected, "scalars")
-        result = await self.repo.get_many_by_filter()
+        self._setup_mock_execute(expected, "scalars.all")
+        result = await self.repo.read_many_by_filter()
         self.session.execute.assert_called_once()
         assert expected == result
 
