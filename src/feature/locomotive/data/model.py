@@ -1,4 +1,6 @@
-from sqlalchemy import CheckConstraint, Integer, String
+from uuid import UUID, uuid4
+
+from sqlalchemy import CheckConstraint, Integer, String, Uuid
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -12,9 +14,13 @@ from src.feature.locomotive.domain import enum as loco_enum
 class Locomotive(Base):
     __tablename__ = "locomotives"
 
-    series: Mapped[str] = mapped_column(
-        String(length=loco_fld_csr.SERIES.max_len),
+    id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
         primary_key=True,
+        default=uuid4,
+    )
+    series: Mapped[str] = mapped_column(
+        String(length=loco_fld_csr.SERIES.max_len), unique=True
     )
     introduced_year: Mapped[int] = mapped_column(Integer, index=True)
     retired_year: Mapped[int] = mapped_column(Integer, index=True)
