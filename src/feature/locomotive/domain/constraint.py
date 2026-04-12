@@ -1,7 +1,7 @@
-from feature.common.domain.constraint_base import (
+from src.feature.common.domain.constraint_base import (
     NumberConstraint as NumCst,
 )
-from feature.common.domain.constraint_base import (
+from src.feature.common.domain.constraint_base import (
     StringConstraint as StrCst,
 )
 
