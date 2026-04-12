@@ -3,8 +3,9 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from infrastructure.database.core import async_engine
 from src.feature.common.data.model.base import Base
+from src.feature.locomotive.view.rest.router import router as loco_router
+from src.infrastructure.database.core import async_engine
 from src.insert_db_data import insert_data
 
 
@@ -27,3 +28,5 @@ app = FastAPI(
     version="1.0",
     lifespan=lifespan,
 )
+
+app.include_router(loco_router)
