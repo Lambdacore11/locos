@@ -1,137 +1,205 @@
-from collections.abc import Sequence
+from uuid import UUID
 
 from sqlalchemy import delete, insert, select, update
 
 from src.feature.locomotive.data.model import Locomotive
-from src.feature.locomotive.domain.enum import LocoOrderEnum, LocoTypeEnum
+from src.feature.locomotive.domain.enum import LocoOrderEnum
+from src.feature.locomotive.handle import schema as loco_schema
 from src.infrastructure.database.dependency import SessionDep
 
 
 class LocoRepo:
     def __init__(self, session: SessionDep) -> None:
-        self.session = session
+        self._session = session
 
-    async def create_one(self, loco_data: dict) -> Locomotive:
-        result = await self.session.execute(
-            insert(Locomotive).values(**loco_data).returning(Locomotive)
+    async def create_one(
+        self,
+        loco_create_schema: loco_schema.LocoCreate,
+    ) -> loco_schema.LocoResponse:
+        loco_dict = loco_create_schema.model_dump()
+        stmt_result = await self._session.execute(
+            insert(Locomotive).values(**loco_dict).returning(Locomotive)
         )
-        await self.session.commit()
-        return result.scalar_one()
+        await self._session.commit()
+        loco_model = stmt_result.scalar_one()
+        loco_response_schema = loco_schema.LocoResponse.model_validate(
+            loco_model
+        )
+        return loco_response_schema
 
     async def create_many(
         self,
-        locos_data: list[dict],
-    ) -> Sequence[Locomotive]:
-        result = await self.session.execute(
-            insert(Locomotive).values(locos_data).returning(Locomotive)
+        loco_create_schema_list: list[loco_schema.LocoCreate],
+    ) -> list[loco_schema.LocoResponse]:
+        loco_dict_list = [
+            loco.model_dump() for loco in loco_create_schema_list
+        ]
+        stmt_result = await self._session.execute(
+            insert(Locomotive).values(loco_dict_list).returning(Locomotive)
         )
-        await self.session.commit()
-        return result.scalars().all()
+        await self._session.commit()
+        loco_model_seq = stmt_result.scalars().all()
+        loco_schema_response_list = [
+            loco_schema.LocoResponse.model_validate(loco)
+            for loco in loco_model_seq
+        ]
+        return loco_schema_response_list
 
-    async def read_one_by_series(
+    async def read_one_by_id(
         self,
-        loco_series: str,
-    ) -> Locomotive | None:
-        result = await self.session.execute(
-            select(Locomotive).where(Locomotive.series == loco_series)
+        loco_id: UUID,
+    ) -> loco_schema.LocoResponse | None:
+        stmt_result = await self._session.execute(
+            select(Locomotive).where(Locomotive.id == loco_id)
         )
-        return result.scalar_one_or_none()
+        loco_model = stmt_result.scalar_one_or_none()
+        if loco_model:
+            loco_response_schema = loco_schema.LocoResponse.model_validate(
+                loco_model
+            )
+            return loco_response_schema
+        return None
 
     async def read_many_by_filter(
         self,
-        limit: int | None = None,
-        offset: int | None = None,
-        order_by: LocoOrderEnum | None = None,
-        loco_introduced_year: int | None = None,
-        loco_retired_year: int | None = None,
-        loco_nickname: str | None = None,
-        loco_type: LocoTypeEnum | None = None,
-        loco_axle: str | None = None,
-        loco_speed: int | None = None,
-        loco_power: int | None = None,
-        loco_weight: int | None = None,
-        loco_factory: str | None = None,
-    ) -> Sequence[Locomotive]:
+        loco_query_schema: loco_schema.LocoQuery,
+    ) -> list[loco_schema.LocoResponse]:
         stmt = select(Locomotive)
 
-        if loco_introduced_year:
+        if loco_query_schema.introduced_year:
             stmt = stmt.where(
-                Locomotive.introduced_year == loco_introduced_year
+                Locomotive.introduced_year == loco_query_schema.introduced_year
             )
-        if loco_retired_year:
-            stmt = stmt.where(Locomotive.retired_year == loco_retired_year)
-        if loco_nickname:
-            stmt = stmt.where(Locomotive.nickname == loco_nickname)
-        if loco_type:
-            stmt = stmt.where(Locomotive.type == loco_type)
-        if loco_axle:
-            stmt = stmt.where(Locomotive.axle == loco_axle)
-        if loco_speed:
-            stmt = stmt.where(Locomotive.speed == loco_speed)
-        if loco_power:
-            stmt = stmt.where(Locomotive.power == loco_power)
-        if loco_weight:
-            stmt = stmt.where(Locomotive.weight == loco_weight)
-        if loco_factory:
-            stmt = stmt.where(Locomotive.factories.contains([loco_factory]))
+        if loco_query_schema.retired_year:
+            stmt = stmt.where(
+                Locomotive.retired_year == loco_query_schema.retired_year
+            )
+        if loco_query_schema.nickname:
+            stmt = stmt.where(
+                Locomotive.nickname == loco_query_schema.nickname
+            )
+        if loco_query_schema.type:
+            stmt = stmt.where(Locomotive.type == loco_query_schema.type)
+        if loco_query_schema.axle:
+            stmt = stmt.where(Locomotive.axle == loco_query_schema.axle)
+        if loco_query_schema.speed:
+            stmt = stmt.where(Locomotive.speed == loco_query_schema.speed)
+        if loco_query_schema.power:
+            stmt = stmt.where(Locomotive.power == loco_query_schema.power)
+        if loco_query_schema.weight:
+            stmt = stmt.where(Locomotive.weight == loco_query_schema.weight)
+        if loco_query_schema.factory:
+            stmt = stmt.where(
+                Locomotive.factories.contains([loco_query_schema.factory])
+            )
 
-        if order_by == LocoOrderEnum.IY:
+        if loco_query_schema.order_by == LocoOrderEnum.IY:
             stmt = stmt.order_by(Locomotive.introduced_year)
-        elif order_by == LocoOrderEnum.RY:
+        elif loco_query_schema.order_by == LocoOrderEnum.RY:
             stmt = stmt.order_by(Locomotive.retired_year)
-        elif order_by == LocoOrderEnum.NN:
+        elif loco_query_schema.order_by == LocoOrderEnum.NN:
             stmt = stmt.order_by(Locomotive.nickname)
-        elif order_by == LocoOrderEnum.TY:
+        elif loco_query_schema.order_by == LocoOrderEnum.TY:
             stmt = stmt.order_by(Locomotive.type)
-        elif order_by == LocoOrderEnum.AX:
+        elif loco_query_schema.order_by == LocoOrderEnum.AX:
             stmt = stmt.order_by(Locomotive.axle)
-        elif order_by == LocoOrderEnum.SP:
+        elif loco_query_schema.order_by == LocoOrderEnum.SP:
             stmt = stmt.order_by(Locomotive.speed)
-        elif order_by == LocoOrderEnum.PO:
+        elif loco_query_schema.order_by == LocoOrderEnum.PO:
             stmt = stmt.order_by(Locomotive.power)
-        elif order_by == LocoOrderEnum.WE:
+        elif loco_query_schema.order_by == LocoOrderEnum.WE:
             stmt = stmt.order_by(Locomotive.weight)
-        elif order_by == LocoOrderEnum.FA:
+        elif loco_query_schema.order_by == LocoOrderEnum.FA:
             stmt = stmt.order_by(Locomotive.factories)
         else:
             stmt = stmt.order_by(Locomotive.series)
 
-        if limit:
-            stmt = stmt.limit(limit)
-        if offset:
-            stmt = stmt.offset(offset)
+        if loco_query_schema.limit:
+            stmt = stmt.limit(loco_query_schema.limit)
+        if loco_query_schema.offset:
+            stmt = stmt.offset(loco_query_schema.offset)
 
-        result = await self.session.execute(stmt)
-        return result.scalars().all()
+        stmt_result = await self._session.execute(stmt)
+        loco_model_seq = stmt_result.scalars().all()
+        loco_response_schema_list = [
+            loco_schema.LocoResponse.model_validate(loco)
+            for loco in loco_model_seq
+        ]
+        return loco_response_schema_list
 
-    async def update_by_series(
+    async def update_by_id(
         self,
-        loco_series: str,
-        loco_data: dict,
-    ) -> Locomotive:
-        update_result = await self.session.execute(
+        loco_id: UUID,
+        loco_update_schema: loco_schema.LocoUpdate,
+    ) -> loco_schema.LocoResponse:
+        loco_dict = loco_update_schema.model_dump()
+        stmt_result = await self._session.execute(
             update(Locomotive)
-            .values(**loco_data)
-            .where(Locomotive.series == loco_series)
+            .values(**loco_dict)
+            .where(Locomotive.id == loco_id)
             .returning(Locomotive)
         )
-        await self.session.commit()
-        return update_result.scalar_one()
+        await self._session.commit()
+        loco_model = stmt_result.scalar_one()
+        loco_response_schema = loco_schema.LocoResponse.model_validate(
+            loco_model
+        )
+        return loco_response_schema
 
-    async def delete_by_series(self, loco_series: str) -> Locomotive:
-        result = await self.session.execute(
+    async def delete_by_id(
+        self,
+        loco_id: UUID,
+    ) -> loco_schema.LocoResponse:
+        stmt_result = await self._session.execute(
             delete(Locomotive)
-            .where(Locomotive.series == loco_series)
+            .where(Locomotive.id == loco_id)
             .returning(Locomotive)
         )
-        await self.session.commit()
-        return result.scalar_one()
+        await self._session.commit()
+        loco_model = stmt_result.scalar_one()
+        loco_response_schema = loco_schema.LocoResponse.model_validate(
+            loco_model
+        )
+        return loco_response_schema
 
-    async def check_exists_by_series(self, loco_series: str) -> bool:
-        result = await self.session.execute(
+    async def check_one_exists_by_id(self, loco_id: UUID) -> bool:
+        stmt_result = await self._session.execute(
+            select(Locomotive).where(Locomotive.id == loco_id)
+        )
+        loco_model = stmt_result.scalar_one_or_none()
+        return loco_model is not None
+
+    async def check_one_exists_by_series(self, loco_series: str) -> bool:
+        stmt_result = await self._session.execute(
             select(Locomotive).where(Locomotive.series == loco_series)
         )
-        return result.scalar_one_or_none() is not None
+        loco_model = stmt_result.scalar_one_or_none()
+        return loco_model is not None
+
+    async def check_many_exists_by_series(
+        self,
+        loco_series_set: set[str],
+    ) -> bool:
+        stmt_result = await self._session.execute(
+            select(Locomotive.series)
+            .where(Locomotive.series.in_(loco_series_set))
+            .limit(1)
+        )
+        loco_model = stmt_result.scalar()
+        return loco_model is not None
+
+    async def check_one_exists_by_series_exclude_self(
+        self,
+        loco_id: UUID,
+        loco_series: str,
+    ) -> bool:
+        stmt_result = await self._session.execute(
+            select(Locomotive)
+            .where(Locomotive.id != loco_id)
+            .where(Locomotive.series == loco_series)
+        )
+        loco_model = stmt_result.scalar_one_or_none()
+        return loco_model is not None
 
 
 async def get_loco_repo(session: SessionDep) -> LocoRepo:
