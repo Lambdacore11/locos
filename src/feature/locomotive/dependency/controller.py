@@ -3,8 +3,8 @@ from typing import Annotated
 from fastapi import Depends
 
 from src.feature.locomotive.handle.controller import (
-    LocoControler,
+    LocoController,
     get_loco_controller,
 )
 
-LocoContrDep = Annotated[LocoControler, Depends(get_loco_controller)]
+LocoContrDep = Annotated[LocoController, Depends(get_loco_controller)]

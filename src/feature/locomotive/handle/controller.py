@@ -5,7 +5,7 @@ from src.feature.locomotive.domain import exception as loco_exc
 from src.feature.locomotive.handle import schema as loco_schema
 
 
-class LocoControler:
+class LocoController:
     def __init__(self, repo: LocoRepoDep) -> None:
         self._repo = repo
 
@@ -13,12 +13,10 @@ class LocoControler:
         self,
         loco_create_schema: loco_schema.LocoCreate,
     ) -> loco_schema.LocoResponse:
-        another_loco_with_same_series = (
-            await self._repo.check_one_exists_by_series(
-                loco_create_schema.series
-            )
+        existing_loco = await self._repo.check_one_exists_by_series(
+            loco_create_schema.series
         )
-        if another_loco_with_same_series:
+        if existing_loco:
             raise loco_exc.LocoConflictSeriesError
         loco_schema_response = await self._repo.create_one(loco_create_schema)
         return loco_schema_response
@@ -30,10 +28,10 @@ class LocoControler:
         loco_series_set = {loco.series for loco in loco_create_schema_list}
         if len(loco_series_list) != len(loco_series_set):
             raise loco_exc.LocoConflictSeriesError
-        another_loco_with_same_series = (
-            await self._repo.check_many_exists_by_series(loco_series_set)
+        existing_loco = await self._repo.check_many_exist_by_series(
+            loco_series_set
         )
-        if another_loco_with_same_series:
+        if existing_loco:
             raise loco_exc.LocoConflictSeriesError
         loco_response_schema_list = await self._repo.create_many(
             loco_create_schema_list
@@ -65,12 +63,12 @@ class LocoControler:
             raise loco_exc.LocoNotFoundError
         if loco_update_schema.series:
             loco_series = loco_update_schema.series
-            another_loco_with_same_series = (
+            existing_loco = (
                 await self._repo.check_one_exists_by_series_exclude_self(
                     loco_id, loco_series
                 )
             )
-            if another_loco_with_same_series:
+            if existing_loco:
                 raise loco_exc.LocoConflictSeriesError
         loco_response_schema = await self._repo.update_by_id(
             loco_id, loco_update_schema
@@ -88,5 +86,5 @@ class LocoControler:
         return loco_response_schema
 
 
-async def get_loco_controller(repo: LocoRepoDep) -> LocoControler:
-    return LocoControler(repo)
+async def get_loco_controller(repo: LocoRepoDep) -> LocoController:
+    return LocoController(repo)

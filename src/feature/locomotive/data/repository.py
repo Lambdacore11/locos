@@ -176,7 +176,7 @@ class LocoRepo:
         loco_model = stmt_result.scalar_one_or_none()
         return loco_model is not None
 
-    async def check_many_exists_by_series(
+    async def check_many_exist_by_series(
         self,
         loco_series_set: set[str],
     ) -> bool:
